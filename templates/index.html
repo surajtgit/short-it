@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Short-It — Link Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <!-- Top Forest Green Hero Band -->
+  <header class="hero-band">
+    <div class="hero-inner">
+      <nav class="top-nav">
+        <span class="brand-mark">Short-It</span>
+        <span class="nav-note">HTTP 302 &middot; SQLite Store</span>
+      </nav>
+
+      <div class="hero-copy">
+        <h1>Long links, <em>distilled.</em></h1>
+        <p>Turn sprawling web addresses into quiet, memorable redirects with built-in click tracking.</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="main-wrap">
+    <!-- Overlapping Input Bar -->
+    <section class="composer-card">
+      <form id="shortenForm" class="inline-form">
+        <input
+          type="url"
+          id="longUrl"
+          placeholder="Paste destination URL (https://example.com/articles/design-systems...)"
+          aria-label="Destination URL"
+          required
+        />
+        <button type="submit" id="submitBtn">Short</button>
+      </form>
+
+      <p id="error" class="error hidden"></p>
+
+      <div id="resultBox" class="minted-strip hidden">
+        <div class="minted-left">
+          <span class="ready-dot"></span>
+          <a id="shortLink" href="#" target="_blank" class="minted-url"></a>
+        </div>
+        <button type="button" id="copyBtn" class="copy-pill">Copy link</button>
+      </div>
+    </section>
+
+    <!-- Editorial Archive List -->
+    <section class="archive-section">
+      <div class="archive-header">
+        <h2>Link Archive</h2>
+        <p>Your most recently generated redirects</p>
+      </div>
+
+      <div id="emptyState" class="empty-state">
+        <p>No links created yet. Paste a URL above to generate your first redirect.</p>
+      </div>
+
+      <div id="linksList" class="archive-rows hidden"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast">Link copied to clipboard</div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
