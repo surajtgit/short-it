@@ -1,10 +1,15 @@
+import os
 import sqlite3
 
-DB_NAME = "database.sqlite"
+# Vercel only allows writing to /tmp; locally it uses your project folder
+if os.environ.get("VERCEL"):
+    DB_NAME = "/tmp/database.sqlite"
+else:
+    DB_NAME = "database.sqlite"
 
 def get_db():
     conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row  # Lets us access columns by name
+    conn.row_factory = sqlite3.Row
     return conn
 
 def init_db():
