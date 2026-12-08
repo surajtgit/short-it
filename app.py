@@ -34,18 +34,18 @@ def shorten_url():
         return jsonify({"error": "Please enter a valid URL starting with http:// or https://"}), 400
 
     token = encode_url(long_url)
-    short_url = f"{request.host_url}{token}"
+    short_url = f"{request.host_url}s/{token}"
     return jsonify({"short_url": short_url, "short_code": token, "long_url": long_url})
 
-@app.route("/<token>")
+@app.route("/s/<token>")
 def redirect_to_url(token):
     try:
         long_url = decode_url(token)
         if not is_valid_url(long_url):
-            return "Short URL not found", 404
+            return "Invalid destination URL", 400
         return redirect(long_url, code=302)
-    except Exception:
-        return "Short URL not found", 404
+    except Exception as e:
+        return f"Decode error: {str(e)}", 400
 
 if __name__ == "__main__":
     app.run(debug=True)
