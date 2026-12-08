@@ -1,17 +1,9 @@
-import secrets
-import string
+import base64
+import zlib
 from urllib.parse import urlparse
 from flask import Flask, request, jsonify, redirect, render_template
-from db import get_db, init_db
 
 app = Flask(__name__)
-
-# Create database.sqlite and the urls table when the app starts
-init_db()
-
-def generate_short_code(length=6):
-    alphabet = string.ascii_letters + string.digits
-    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 def is_valid_url(url):
     try:
@@ -20,12 +12,19 @@ def is_valid_url(url):
     except Exception:
         return False
 
-# 1. Serve the main webpage
+def encode_url(long_url):
+    compressed = zlib.compress(long_url.encode("utf-8"), level=9)
+    return base64.urlsafe_b64encode(compressed).decode("ascii").rstrip("=")
+
+def decode_url(token):
+    padding = "=" * (-len(token) % 4)
+    compressed = base64.urlsafe_b64decode(token + padding)
+    return zlib.decompress(compressed).decode("utf-8")
+
 @app.route("/")
 def index():
     return render_template("index.html")
 
-# 2. API endpoint to create a short link
 @app.route("/api/shorten", methods=["POST"])
 def shorten_url():
     data = request.get_json() or {}
@@ -34,41 +33,19 @@ def shorten_url():
     if not is_valid_url(long_url):
         return jsonify({"error": "Please enter a valid URL starting with http:// or https://"}), 400
 
-    conn = get_db()
-    # Keep generating until we get a code that isn't already in the database
-    short_code = generate_short_code()
-    while conn.execute("SELECT 1 FROM urls WHERE short_code = ?", (short_code,)).fetchone():
-        short_code = generate_short_code()
+    token = encode_url(long_url)
+    short_url = f"{request.host_url}{token}"
+    return jsonify({"short_url": short_url, "short_code": token, "long_url": long_url})
 
-    conn.execute(
-        "INSERT INTO urls (short_code, long_url) VALUES (?, ?)",
-        (short_code, long_url),
-    )
-    conn.commit()
-    conn.close()
-
-    short_url = f"{request.host_url}{short_code}"
-    return jsonify({"short_url": short_url, "short_code": short_code})
-
-# 3. Redirect short link to original URL and track clicks
-@app.route("/<short_code>")
-def redirect_to_url(short_code):
-    conn = get_db()
-    row = conn.execute(
-        "SELECT long_url FROM urls WHERE short_code = ?", (short_code,)
-    ).fetchone()
-
-    if not row:
-        conn.close()
+@app.route("/<token>")
+def redirect_to_url(token):
+    try:
+        long_url = decode_url(token)
+        if not is_valid_url(long_url):
+            return "Short URL not found", 404
+        return redirect(long_url, code=302)
+    except Exception:
         return "Short URL not found", 404
-
-    conn.execute(
-        "UPDATE urls SET clicks = clicks + 1 WHERE short_code = ?", (short_code,)
-    )
-    conn.commit()
-    conn.close()
-
-    return redirect(row["long_url"], code=302)
 
 if __name__ == "__main__":
     app.run(debug=True)

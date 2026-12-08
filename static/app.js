@@ -9,6 +9,20 @@ const emptyState = document.getElementById("emptyState");
 const linksList = document.getElementById("linksList");
 const toast = document.getElementById("toast");
 
+const STORAGE_KEY = "short_it_links";
+
+function getSavedLinks() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLinks(links) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(links.slice(0, 15)));
+}
+
 function showToast(msg = "Link copied to clipboard") {
   toast.textContent = msg;
   toast.classList.add("show");
@@ -20,10 +34,18 @@ function copyText(text) {
   showToast();
 }
 
-async function loadRecentLinks() {
-  const res = await fetch("/api/links");
-  if (!res.ok) return;
-  const links = await res.json();
+function trackClick(shortCode) {
+  const links = getSavedLinks();
+  const item = links.find((l) => l.short_code === shortCode);
+  if (item) {
+    item.clicks = (item.clicks || 0) + 1;
+    saveLinks(links);
+    renderLinks();
+  }
+}
+
+function renderLinks() {
+  const links = getSavedLinks();
 
   if (links.length === 0) {
     emptyState.classList.remove("hidden");
@@ -39,7 +61,7 @@ async function loadRecentLinks() {
       (link) => `
       <article class="link-row">
         <div class="row-info">
-          <a href="${link.short_url}" target="_blank" class="short-anchor">
+          <a href="${link.short_url}" target="_blank" class="short-anchor" onclick="trackClick('${link.short_code}')">
             ${link.short_url.replace(/^https?:\/\//, "")}
           </a>
           <p class="dest-text" title="${link.long_url}">${link.long_url}</p>
@@ -79,8 +101,18 @@ form.addEventListener("submit", async (e) => {
     shortLink.href = data.short_url;
     shortLink.textContent = data.short_url;
     resultBox.classList.remove("hidden");
+
+    const links = getSavedLinks().filter((l) => l.short_code !== data.short_code);
+    links.unshift({
+      short_url: data.short_url,
+      short_code: data.short_code,
+      long_url: data.long_url,
+      clicks: 0,
+    });
+    saveLinks(links);
+
     longUrlInput.value = "";
-    loadRecentLinks();
+    renderLinks();
   } finally {
     submitBtn.disabled = false;
     submitBtn.textContent = "Short";
@@ -89,4 +121,4 @@ form.addEventListener("submit", async (e) => {
 
 copyBtn.addEventListener("click", () => copyText(shortLink.textContent));
 
-loadRecentLinks();
+renderLinks();
