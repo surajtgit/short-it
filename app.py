@@ -70,7 +70,7 @@ def shorten_url():
     if not code:
         return jsonify({"error": "Could not generate a unique code. Try again."}), 500
 
-    base_url = request.host_url.rstrip("/")
+    base_url = "https://short-it-peach.vercel.app"
     short_url = f"{base_url}/s/{code}"
     return jsonify({"short_url": short_url, "short_code": code, "long_url": long_url, "clicks": 0})
 
