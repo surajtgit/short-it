@@ -34,6 +34,13 @@ function copyText(text) {
   showToast();
 }
 
+function encodeUrl(url) {
+  return btoa(unescape(encodeURIComponent(url)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
 function trackClick(shortCode) {
   const links = getSavedLinks();
   const item = links.find((l) => l.short_code === shortCode);
@@ -78,45 +85,41 @@ function renderLinks() {
     .join("");
 }
 
-form.addEventListener("submit", async (e) => {
+form.addEventListener("submit", (e) => {
   e.preventDefault();
   errorEl.classList.add("hidden");
-  submitBtn.disabled = true;
-  submitBtn.textContent = "Shortening...";
+
+  let rawUrl = longUrlInput.value.trim();
+  if (!/^https?:\/\//i.test(rawUrl)) {
+    rawUrl = "https://" + rawUrl;
+  }
 
   try {
-    const res = await fetch("/api/shorten", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ long_url: longUrlInput.value }),
-    });
-
-    const data = await res.json();
-    if (!res.ok) {
-      errorEl.textContent = data.error || "Please enter a valid URL.";
-      errorEl.classList.remove("hidden");
-      return;
-    }
-
-    shortLink.href = data.short_url;
-    shortLink.textContent = data.short_url;
-    resultBox.classList.remove("hidden");
-
-    const links = getSavedLinks().filter((l) => l.short_code !== data.short_code);
-    links.unshift({
-      short_url: data.short_url,
-      short_code: data.short_code,
-      long_url: data.long_url,
-      clicks: 0,
-    });
-    saveLinks(links);
-
-    longUrlInput.value = "";
-    renderLinks();
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "Short";
+    new URL(rawUrl);
+  } catch {
+    errorEl.textContent = "Please enter a valid web address.";
+    errorEl.classList.remove("hidden");
+    return;
   }
+
+  const token = encodeUrl(rawUrl);
+  const shortUrl = `${window.location.origin}/s/${token}`;
+
+  shortLink.href = shortUrl;
+  shortLink.textContent = shortUrl;
+  resultBox.classList.remove("hidden");
+
+  const links = getSavedLinks().filter((l) => l.short_code !== token);
+  links.unshift({
+    short_url: shortUrl,
+    short_code: token,
+    long_url: rawUrl,
+    clicks: 0,
+  });
+  saveLinks(links);
+
+  longUrlInput.value = "";
+  renderLinks();
 });
 
 copyBtn.addEventListener("click", () => copyText(shortLink.textContent));
